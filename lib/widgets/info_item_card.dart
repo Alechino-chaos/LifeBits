@@ -62,7 +62,7 @@ class InfoItemCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                item.note.isEmpty ? item.rawText : item.note,
+                _notePreview,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -95,6 +95,15 @@ class InfoItemCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String get _notePreview {
+    final source = item.note.trim().isEmpty ? item.rawText : item.note;
+    final compact = source.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (compact.length <= 72) {
+      return compact;
+    }
+    return '${compact.substring(0, 72)}...';
   }
 }
 

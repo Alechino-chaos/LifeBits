@@ -187,7 +187,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _type,
+                    initialValue: _type,
                     decoration: const InputDecoration(labelText: '类型'),
                     items: [
                       for (final type in InfoItem.allowedTypes)

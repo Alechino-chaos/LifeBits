@@ -185,7 +185,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (_recentItems.isEmpty)
-                const EmptyState(message: '暂无记录')
+                const EmptyState(
+                  message: '暂无记录',
+                  description: '试着整理一条聊天、通知或快递信息吧',
+                )
               else
                 for (final item in _recentItems)
                   InfoItemCard(

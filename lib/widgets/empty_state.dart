@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class EmptyState extends StatelessWidget {
   const EmptyState({
     required this.message,
+    this.description,
     this.icon = Icons.inbox_outlined,
     super.key,
   });
 
   final String message;
+  final String? description;
   final IconData icon;
 
   @override
@@ -24,10 +26,22 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.black54,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
                   ),
             ),
+            if (description != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                description!,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.black54,
+                    ),
+              ),
+            ],
           ],
         ),
       ),

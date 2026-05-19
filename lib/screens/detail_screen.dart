@@ -162,6 +162,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      const Divider(height: 28),
                       OutlinedButton.icon(
                         onPressed: _deleting ? null : _confirmDelete,
                         icon: _deleting
@@ -171,7 +172,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.delete_outline),
-                        label: Text(_deleting ? '删除中' : '删除'),
+                        label: Text(_deleting ? '删除中' : '删除这条记录'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.red.shade700,
                           side: BorderSide(color: Colors.red.shade200),

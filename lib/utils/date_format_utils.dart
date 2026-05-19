@@ -5,7 +5,7 @@ class DateFormatUtils {
 
   static String formatDateTime(DateTime? dateTime) {
     if (dateTime == null) {
-      return '未设置';
+      return '时间未设置';
     }
     return DateFormat('yyyy年M月d日 HH:mm').format(dateTime);
   }
