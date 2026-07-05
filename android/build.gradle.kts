@@ -1,5 +1,6 @@
 allprojects {
     repositories {
+        maven { url = uri(rootProject.file("local-maven")) }
         maven { url = uri("https://maven.aliyun.com/repository/google") }
         maven { url = uri("https://maven.aliyun.com/repository/public") }
         maven { url = uri("https://maven.aliyun.com/repository/central") }

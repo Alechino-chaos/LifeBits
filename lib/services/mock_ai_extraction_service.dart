@@ -30,6 +30,7 @@ class MockAiExtractionService implements AiExtractionService {
         type: type,
         timeExpression: timeExpression,
       ),
+      tags: _inferTags(trimmedText, type),
       eventTime: null,
       location: _inferLocation(trimmedText, type),
       remindBeforeMinutes: type == 'event' || type == 'bill' ? 30 : null,
@@ -175,5 +176,51 @@ class MockAiExtractionService implements AiExtractionService {
 
   bool _containsAny(String text, List<String> keywords) {
     return keywords.any(text.contains);
+  }
+
+  List<String> _inferTags(String text, String type) {
+    final tags = <String>{InfoItemTagDefaults.labelForType(type)};
+
+    if (text.contains('学校') ||
+        text.contains('上课') ||
+        text.contains('组会') ||
+        text.contains('图书馆')) {
+      tags.add('学校');
+    }
+    if (text.contains('快递') || text.contains('取件')) {
+      tags.add('快递');
+    }
+    if (text.contains('账单') ||
+        text.contains('付款') ||
+        text.contains('扣费') ||
+        text.contains('订阅')) {
+      tags.add('账单');
+    }
+    if (text.contains('面试') || text.contains('会议') || text.contains('开会')) {
+      tags.add('日程');
+    }
+
+    return tags.where((tag) => tag.isNotEmpty).toList();
+  }
+}
+
+class InfoItemTagDefaults {
+  const InfoItemTagDefaults._();
+
+  static String labelForType(String type) {
+    switch (type) {
+      case 'parcel':
+        return '快递';
+      case 'event':
+        return '日程';
+      case 'bill':
+        return '账单';
+      case 'reminder':
+        return '提醒';
+      case 'memo':
+        return '备忘';
+      default:
+        return '生活';
+    }
   }
 }

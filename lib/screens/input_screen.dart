@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../repositories/info_item_repository.dart';
 import '../services/ai_extraction_service.dart';
-import 'confirm_screen.dart';
+import '../services/notification_service.dart';
+import 'item_editor_screen.dart';
 
 class InputScreen extends StatefulWidget {
   const InputScreen({
     required this.repository,
     required this.aiExtractionService,
+    required this.notificationService,
     super.key,
   });
 
   final InfoItemRepository repository;
   final AiExtractionService aiExtractionService;
+  final NotificationService notificationService;
 
   @override
   State<InputScreen> createState() => _InputScreenState();
@@ -53,10 +56,11 @@ class _InputScreenState extends State<InputScreen> {
 
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (context) => ConfirmScreen(
+        builder: (context) => ItemEditorScreen(
           rawText: rawText,
           extractedInfo: extractedInfo,
           repository: widget.repository,
+          notificationService: widget.notificationService,
         ),
       ),
     );

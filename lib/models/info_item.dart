@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'info_attachment.dart';
+
 const Object _unset = Object();
 
 class InfoItem {
@@ -9,9 +13,15 @@ class InfoItem {
     required this.note,
     required this.createdAt,
     required this.updatedAt,
+    this.tags = const [],
+    this.attachments = const [],
+    this.isPinned = false,
+    this.isArchived = false,
+    this.status = activeStatus,
     this.eventTime,
     this.location,
     this.remindBeforeMinutes,
+    this.completedAt,
   });
 
   final String id;
@@ -22,8 +32,17 @@ class InfoItem {
   final DateTime? eventTime;
   final String? location;
   final int? remindBeforeMinutes;
+  final List<String> tags;
+  final List<InfoAttachment> attachments;
+  final bool isPinned;
+  final bool isArchived;
+  final String status;
+  final DateTime? completedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  static const activeStatus = 'active';
+  static const completedStatus = 'completed';
 
   static const List<String> allowedTypes = [
     'reminder',
@@ -63,6 +82,12 @@ class InfoItem {
       eventTime: _parseNullableDateTime(map['eventTime']),
       location: map['location'] as String?,
       remindBeforeMinutes: map['remindBeforeMinutes'] as int?,
+      tags: _parseTags(map['tags']),
+      attachments: _parseAttachments(map['attachments']),
+      isPinned: _parseBool(map['isPinned']),
+      isArchived: _parseBool(map['isArchived']),
+      status: map['status'] as String? ?? activeStatus,
+      completedAt: _parseNullableDateTime(map['completedAt']),
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );
@@ -78,6 +103,14 @@ class InfoItem {
       'eventTime': eventTime?.toIso8601String(),
       'location': location,
       'remindBeforeMinutes': remindBeforeMinutes,
+      'tags': jsonEncode(tags),
+      'attachments': jsonEncode(
+        attachments.map((attachment) => attachment.toJson()).toList(),
+      ),
+      'isPinned': isPinned ? 1 : 0,
+      'isArchived': isArchived ? 1 : 0,
+      'status': status,
+      'completedAt': completedAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -92,6 +125,12 @@ class InfoItem {
     Object? eventTime = _unset,
     Object? location = _unset,
     Object? remindBeforeMinutes = _unset,
+    List<String>? tags,
+    List<InfoAttachment>? attachments,
+    bool? isPinned,
+    bool? isArchived,
+    String? status,
+    Object? completedAt = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -104,19 +143,84 @@ class InfoItem {
       eventTime: identical(eventTime, _unset)
           ? this.eventTime
           : eventTime as DateTime?,
-      location: identical(location, _unset) ? this.location : location as String?,
+      location:
+          identical(location, _unset) ? this.location : location as String?,
       remindBeforeMinutes: identical(remindBeforeMinutes, _unset)
           ? this.remindBeforeMinutes
           : remindBeforeMinutes as int?,
+      tags: tags ?? this.tags,
+      attachments: attachments ?? this.attachments,
+      isPinned: isPinned ?? this.isPinned,
+      isArchived: isArchived ?? this.isArchived,
+      status: status ?? this.status,
+      completedAt: identical(completedAt, _unset)
+          ? this.completedAt
+          : completedAt as DateTime?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  bool get isCompleted => status == completedStatus;
+
+  bool get hasReminder => eventTime != null && remindBeforeMinutes != null;
+
+  bool get hasAttachments => attachments.isNotEmpty;
 
   static DateTime? _parseNullableDateTime(Object? value) {
     if (value == null) {
       return null;
     }
     return DateTime.tryParse(value as String);
+  }
+
+  static bool _parseBool(Object? value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is int) {
+      return value == 1;
+    }
+    return false;
+  }
+
+  static List<String> _parseTags(Object? value) {
+    if (value == null) {
+      return const [];
+    }
+
+    try {
+      final decoded = jsonDecode(value as String);
+      if (decoded is List) {
+        return decoded
+            .whereType<String>()
+            .map((tag) => tag.trim())
+            .where((tag) => tag.isNotEmpty)
+            .toList();
+      }
+    } on FormatException {
+      return const [];
+    }
+    return const [];
+  }
+
+  static List<InfoAttachment> _parseAttachments(Object? value) {
+    if (value == null) {
+      return const [];
+    }
+
+    try {
+      final decoded = jsonDecode(value as String);
+      if (decoded is List) {
+        return decoded.whereType<Map>().map((attachment) {
+          return InfoAttachment.fromJson(
+            Map<String, Object?>.from(attachment),
+          );
+        }).toList();
+      }
+    } on FormatException {
+      return const [];
+    }
+    return const [];
   }
 }

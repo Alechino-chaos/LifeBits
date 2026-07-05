@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'services/ai_extraction_service.dart';
 import 'services/database_service.dart';
 import 'services/mock_ai_extraction_service.dart';
+import 'services/notification_service.dart';
 
 class LifeBitsApp extends StatelessWidget {
   const LifeBitsApp({super.key});
@@ -13,6 +14,7 @@ class LifeBitsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = InfoItemRepository(DatabaseService.instance);
     final AiExtractionService aiExtractionService = MockAiExtractionService();
+    final notificationService = NotificationService.instance;
     const seedColor = Color(0xFF7CA982);
 
     return MaterialApp(
@@ -67,6 +69,7 @@ class LifeBitsApp extends StatelessWidget {
       home: HomeScreen(
         repository: repository,
         aiExtractionService: aiExtractionService,
+        notificationService: notificationService,
       ),
     );
   }

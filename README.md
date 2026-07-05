@@ -4,7 +4,7 @@
 
 ## 当前版本
 
-v0.2 local MVP
+v0.5 local multimedia memo MVP
 
 ## 已实现功能
 
@@ -16,12 +16,25 @@ v0.2 local MVP
 - History search
 - Detail view
 - Delete record
+- 本地通知提醒
+- 手动设置日期和时间
+- 删除记录时取消对应提醒
+- 编辑已有记录
+- 标签、置顶、归档、完成状态
+- 图片和语音附件
+- 提醒筛选与标签筛选
 
 ## 技术栈
 
 - Flutter
 - Dart
 - SQLite / sqflite
+- flutter_local_notifications
+- timezone
+- image_picker
+- record
+- audioplayers
+- path_provider
 
 ## 本地运行方式
 
@@ -36,10 +49,18 @@ flutter run
 flutter run -d emulator-5554
 ```
 
+如果模拟器一直停在 Flutter 启动画面，优先冷启动模拟器：
+
+```bash
+emulator -avd Medium_Phone -no-snapshot-load
+```
+
+当前 Android Manifest 暂时关闭 Impeller，用于规避本机模拟器兼容问题。
+
 ## 当前限制
 
 - No real AI API yet
-- No OCR yet
+- Media is saved locally before OCR/AI recognition
 - No cloud sync
 - No login
 - Natural language time parsing is still simple
@@ -48,6 +69,6 @@ flutter run -d emulator-5554
 
 - Real LLM extraction
 - Screenshot OCR
-- Local notification reminders
+- Backup export/import
 - Calendar integration
 - Cloud sync

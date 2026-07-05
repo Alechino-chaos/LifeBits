@@ -7,11 +7,13 @@ class InfoItemCard extends StatelessWidget {
   const InfoItemCard({
     required this.item,
     this.onTap,
+    this.dense = false,
     super.key,
   });
 
   final InfoItem item;
   final VoidCallback? onTap;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,7 @@ class InfoItemCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(dense ? 14 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -31,11 +33,31 @@ class InfoItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      item.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                    child: Row(
+                      children: [
+                        if (item.isPinned) ...[
+                          Icon(
+                            Icons.push_pin,
+                            size: 16,
+                            color: colorScheme.primary,
                           ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  decoration: item.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -51,10 +73,11 @@ class InfoItemCard extends StatelessWidget {
                       ),
                       child: Text(
                         InfoItem.typeLabel(item.type),
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
                       ),
                     ),
                   ),
@@ -88,8 +111,50 @@ class InfoItemCard extends StatelessWidget {
                     icon: Icons.add_circle_outline,
                     text: DateFormatUtils.formatCreatedAt(item.createdAt),
                   ),
+                  if (item.attachments.isNotEmpty)
+                    _MetaItem(
+                      icon: Icons.attach_file_outlined,
+                      text: '${item.attachments.length} 个附件',
+                    ),
+                  if (item.isCompleted)
+                    const _MetaItem(
+                      icon: Icons.check_circle_outline,
+                      text: '已完成',
+                    ),
                 ],
               ),
+              if (!dense && item.tags.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final tag in item.tags.take(4))
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(10),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            '#$tag',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: Colors.black54,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

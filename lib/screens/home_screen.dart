@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../models/extracted_info.dart';
 import '../models/info_item.dart';
 import '../repositories/info_item_repository.dart';
 import '../services/ai_extraction_service.dart';
+import '../services/notification_service.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_item_card.dart';
 import 'detail_screen.dart';
 import 'history_screen.dart';
 import 'input_screen.dart';
+import 'item_editor_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.repository,
     required this.aiExtractionService,
+    required this.notificationService,
     super.key,
   });
 
   final InfoItemRepository repository;
   final AiExtractionService aiExtractionService;
+  final NotificationService notificationService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -25,6 +30,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<InfoItem> _recentItems = [];
+  List<InfoItem> _pinnedItems = [];
+  List<InfoItem> _upcomingItems = [];
+  List<String> _tags = [];
   bool _loading = true;
 
   @override
@@ -42,16 +50,44 @@ class _HomeScreenState extends State<HomeScreen> {
       _loading = true;
     });
 
-    final items = await widget.repository.getRecent();
+    final recentItems = await widget.repository.getRecent(limit: 8);
+    final pinnedItems = await widget.repository.getPinned(limit: 3);
+    final upcomingItems =
+        await widget.repository.getUpcomingReminders(limit: 5);
+    final tags = await widget.repository.getAllTags();
 
     if (!mounted) {
       return;
     }
 
     setState(() {
-      _recentItems = items;
+      _recentItems = recentItems;
+      _pinnedItems = pinnedItems;
+      _upcomingItems = upcomingItems;
+      _tags = tags;
       _loading = false;
     });
+  }
+
+  Future<void> _openManualEditor() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => ItemEditorScreen(
+          extractedInfo: const ExtractedInfo(
+            title: '新备忘',
+            type: 'memo',
+            note: '',
+            tags: ['备忘'],
+          ),
+          repository: widget.repository,
+          notificationService: widget.notificationService,
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) {
+      await _loadRecentItems();
+    }
   }
 
   Future<void> _openInputScreen() async {
@@ -60,6 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) => InputScreen(
           repository: widget.repository,
           aiExtractionService: widget.aiExtractionService,
+          notificationService: widget.notificationService,
         ),
       ),
     );
@@ -75,7 +112,26 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openHistoryScreen() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => HistoryScreen(repository: widget.repository),
+        builder: (context) => HistoryScreen(
+          repository: widget.repository,
+          notificationService: widget.notificationService,
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    await _loadRecentItems();
+  }
+
+  Future<void> _openHistoryWithTag(String tag) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => HistoryScreen(
+          repository: widget.repository,
+          notificationService: widget.notificationService,
+          initialTag: tag,
+        ),
       ),
     );
     if (!mounted) {
@@ -90,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) => DetailScreen(
           itemId: item.id,
           repository: widget.repository,
+          notificationService: widget.notificationService,
         ),
       ),
     );
@@ -155,12 +212,77 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 28),
-              FilledButton.icon(
-                onPressed: _openInputScreen,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('整理一条信息'),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _openManualEditor,
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: const Text('新建'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: _openInputScreen,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome_outlined),
+                          SizedBox(width: 8),
+                          Flexible(child: Text('智能整理')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 28),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else ...[
+                if (_pinnedItems.isNotEmpty) ...[
+                  _SectionTitle(title: '置顶', onTap: _openHistoryScreen),
+                  const SizedBox(height: 12),
+                  for (final item in _pinnedItems)
+                    InfoItemCard(
+                      item: item,
+                      onTap: () => _openDetailScreen(item),
+                    ),
+                  const SizedBox(height: 12),
+                ],
+                if (_upcomingItems.isNotEmpty) ...[
+                  _SectionTitle(title: '即将提醒', onTap: _openHistoryScreen),
+                  const SizedBox(height: 12),
+                  for (final item in _upcomingItems)
+                    InfoItemCard(
+                      item: item,
+                      dense: true,
+                      onTap: () => _openDetailScreen(item),
+                    ),
+                  const SizedBox(height: 12),
+                ],
+                if (_tags.isNotEmpty) ...[
+                  _SectionTitle(title: '标签', onTap: _openHistoryScreen),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final tag in _tags.take(12))
+                        ActionChip(
+                          label: Text(tag),
+                          onPressed: () => _openHistoryWithTag(tag),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                ],
+              ],
               Row(
                 children: [
                   Expanded(
@@ -179,17 +301,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_recentItems.isEmpty)
+              if (!_loading && _recentItems.isEmpty)
                 const EmptyState(
                   message: '暂无记录',
-                  description: '试着整理一条聊天、通知或快递信息吧',
+                  description: '试着新建一条备忘，或整理聊天、通知和快递信息吧',
                 )
-              else
+              else if (!_loading)
                 for (final item in _recentItems)
                   InfoItemCard(
                     item: item,
@@ -199,6 +316,36 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({
+    required this.title,
+    required this.onTap,
+  });
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+        ),
+        TextButton(
+          onPressed: onTap,
+          child: const Text('查看全部'),
+        ),
+      ],
     );
   }
 }
